@@ -1,0 +1,11 @@
+{
+  "title": "Splitting Person-Presence Recognition Between an IoT Camera and an Edge Server",
+  "upload_type": "software",
+  "description": "Code for a Pattern Recognition course project (Team NeoPixel): a compact CNN for person / no-person recognition on the Wake Vision dataset, split between an IoT camera and an edge server with a quantized bottleneck, compared with MobileNetV2 and ResNet-18 transfer learning.",
+  "creators": [
+    {"name": "Phyo Oo, Luck"},
+    {"name": "Kola, Shanmukh"}
+  ],
+  "license": "MIT",
+  "keywords": ["split computing", "person detection", "TinyML", "CNN", "edge computing"]
+}

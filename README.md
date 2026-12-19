@@ -1,0 +1,143 @@
+# Splitting Person-Presence Recognition Between an IoT Camera and an Edge Server
+
+**Pattern Recognition course project, Team NeoPixel (project #6)**
+Luck Phyo Oo · Shanmukh Kola
+
+<!-- After the Zenodo release, paste the DOI badge here, e.g.
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX) -->
+
+A battery-powered IoT camera needs to know whether a person is in view, but it is too weak to run a large CNN, and
+streaming every frame to a server costs bandwidth and energy. This project studies **split computing**: the first
+layers of a compact CNN run on the camera, a learned and **quantized bottleneck** compresses the intermediate
+features, and the remaining layers run on an edge server. We measure accuracy against bytes sent per frame, camera
+compute and estimated latency, and compare with sending a JPEG of the frame and with two transfer-learning models.
+
+## Research questions
+
+1. **RQ1.** How accurately does a compact CNN trained from scratch detect people at 96×96, compared with ImageNet
+   transfer-learning models (MobileNetV2, ResNet-18)?
+2. **RQ2.** Where should the camera / server split be placed to minimize transmitted bytes while keeping accuracy
+   within 1 percentage point of the unsplit model?
+3. **RQ3.** How few bits per feature value are needed before accuracy drops, and how does the payload compare with a
+   JPEG-compressed frame?
+
+## Dataset
+
+[Wake Vision](https://huggingface.co/datasets/Harvard-Edge/Wake-Vision) (Banbury et al., 2024,
+[arXiv:2405.00892](https://arxiv.org/abs/2405.00892)): RGB photos from Open Images v7 labelled person / no person.
+Labels are CC BY 4.0, images are Flickr photos under CC BY 2.0.
+
+| Split | Images in Wake Vision | Used here |
+|---|---|---|
+| `train_quality` | 1,196,221 | 20,000 (balanced random subset) |
+| `validation` | 18,582 | 4,000 (balanced) |
+| `test` | 55,763 | 6,000 (balanced) |
+
+The notebook streams the data from the Hugging Face Hub, so nothing has to be downloaded by hand. Images are
+center-cropped and resized to 96×96.
+
+## Method
+
+```
+ IoT camera                                         edge server
+ ┌───────────────────────────────────────┐          ┌────────────────────────────────────────┐
+ │ 96×96 frame → stem → stages 1..k       │          │ decoder (1×1 conv) → stages k+1..4     │
+ │   → encoder (1×1 conv to 8 channels)   │ ──bits─▶ │   → global avg pool → person / no      │
+ │   → sigmoid → b-bit quantization       │          │                                        │
+ └───────────────────────────────────────┘          └────────────────────────────────────────┘
+```
+
+* **NeoPixelCNN:** a MobileNet-style CNN with a strided stem and four stages of depthwise-separable blocks
+  (32 → 64 → 128 → 256 channels), about 0.14 M parameters and 14 M MACs per image.
+* **Split models:** cut after stage 1, 2 or 3; 8-channel bottleneck; 8, 4 or 2 bits per value; trained with a
+  straight-through estimator, starting from the trained NeoPixelCNN.
+* **Baselines:** all on camera (whole CNN on the device), all on server (JPEG at qualities 5 to 95), and
+  transfer learning with **MobileNetV2** and **ResNet-18** (ImageNet weights).
+* **Evaluation:** accuracy, precision, recall, F1, ROC-AUC, confusion matrices, classification reports,
+  training curves, ROC curves, Grad-CAM, error analysis, bytes per frame, camera MACs and estimated latency
+  (BLE 250 kbit/s and Wi-Fi 10 Mbit/s links, ~100 MMAC/s camera).
+
+## Repository layout
+
+```
+.
+├── notebooks/
+│   └── neopixel_split_person_presence.ipynb   # the full project: data → training → evaluation → figures
+├── app/
+│   ├── app.py                                  # Gradio front end (upload a photo, compare split vs. full model)
+│   └── models.py                               # model classes used by the app (same as in the notebook)
+├── outputs/
+│   ├── figures/                                # PNG figures saved by the notebook
+│   ├── tables/                                 # CSV tables and classification reports
+│   └── models/                                 # trained weights (*.pt, not committed)
+├── docs/                                       # proposal document
+├── requirements.txt
+├── CITATION.cff
+├── LICENSE
+└── README.md
+```
+
+## How to run
+
+### On Kaggle (recommended)
+
+1. Create a new notebook and choose **File → Import Notebook**, then upload
+   `notebooks/neopixel_split_person_presence.ipynb` (or import it from this GitHub repository).
+2. In the right-hand panel set **Accelerator → GPU T4** and turn **Internet on**.
+3. **Run all.** A full run takes roughly 1 to 1.5 hours. Figures and tables appear in `/kaggle/working/outputs/`.
+
+### Locally
+
+```bash
+git clone <this repository>
+cd <repository folder>
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+jupyter notebook notebooks/neopixel_split_person_presence.ipynb
+```
+
+A CUDA GPU is strongly recommended. To check that everything runs in a few minutes on a CPU, set the environment
+variable `NEOPIXEL_SYNTHETIC=1` before starting Jupyter: the notebook then uses small generated images instead of
+the dataset (results are meaningless; this is only a smoke test).
+
+All settings (subset sizes, epochs, split points, bit widths, latency assumptions) are in the `CFG` dictionary in
+the first code cell. Seeds are fixed for reproducibility.
+
+### Demo front end
+
+After the notebook has run and saved its models to `outputs/models/`:
+
+```bash
+python app/app.py
+```
+
+Open the printed local URL, upload a photo, pick a split point and bit width, and see the payload size and the
+prediction of the split model next to the unsplit CNN.
+
+## Outputs
+
+| File | Content |
+|---|---|
+| `figures/class_distribution.png`, `sample_images.png`, `augmented_batch.png` | Dataset description and augmentation |
+| `figures/curves_<model>.png` | Training / validation loss and accuracy |
+| `figures/confusion_<model>.png` | Test confusion matrices |
+| `figures/roc_curves.png` | ROC curves of all unsplit models |
+| `figures/split_accuracy_vs_bytes.png` | Main result: accuracy vs. bytes per frame for every split and the JPEG baseline |
+| `figures/split_compute_vs_bytes.png` | Camera compute vs. payload per split point |
+| `figures/gradcam.png` | Grad-CAM maps for NeoPixelCNN and MobileNetV2 |
+| `figures/error_analysis.png` | Most confident false positives and false negatives |
+| `tables/dataset_description.csv` | Images and class counts per set |
+| `tables/model_comparison.csv` | Accuracy, precision, recall, F1, ROC-AUC, parameters, MACs |
+| `tables/split_results.csv` | Every split / baseline configuration with bytes, MACs, metrics and latency |
+| `tables/classification_report_<model>.txt` | Per-class precision / recall / F1 |
+
+## Citation
+
+See [`CITATION.cff`](CITATION.cff). Please also cite the Wake Vision dataset:
+
+> C. Banbury et al., "Wake Vision: A Tailored Dataset and Benchmark Suite for TinyML Computer Vision
+> Applications," arXiv:2405.00892, 2024.
+
+## License
+
+Code: [MIT](LICENSE). The Wake Vision data keeps its own licenses (labels CC BY 4.0, images CC BY 2.0).

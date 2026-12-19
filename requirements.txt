@@ -1,0 +1,11 @@
+torch>=2.1
+torchvision>=0.16
+datasets>=2.18
+numpy
+pandas
+matplotlib
+seaborn
+scikit-learn
+pillow
+jupyter
+gradio>=4.0   # only for the demo app in app/

@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Splitting Person-Presence Recognition Between an IoT Camera and an Edge Server"
+authors:
+  - family-names: "Phyo Oo"
+    given-names: "Luck"
+  - family-names: "Kola"
+    given-names: "Shanmukh"
+version: 1.0.0
+date-released: 2026-12-22
+license: MIT
+keywords:
+  - split computing
+  - person detection
+  - TinyML
+  - CNN
+  - edge computing
