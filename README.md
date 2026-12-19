@@ -20,6 +20,8 @@ compute and estimated latency, and compare with sending a JPEG of the frame and 
    within 1 percentage point of the unsplit model?
 3. **RQ3.** How few bits per feature value are needed before accuracy drops, and how does the payload compare with a
    JPEG-compressed frame?
+4. **RQ4.** Can a genetic algorithm find the best camera / server configuration with fewer evaluations than brute
+   force, and is it more reliable than hill climbing and simulated annealing?
 
 ## Dataset
 
@@ -53,6 +55,11 @@ center-cropped and resized to 96×96.
   straight-through estimator, starting from the trained NeoPixelCNN.
 * **Baselines:** all on camera (whole CNN on the device), all on server (JPEG at qualities 5 to 95), and
   transfer learning with **MobileNetV2** and **ResNet-18** (ImageNet weights).
+* **Classical pattern recognition:** HOG and CNN features → standardization → PCA (50) → KNN, Gaussian Naive Bayes,
+  logistic regression, RBF SVM and random forest.
+* **Optimization of the split configuration:** each configuration (split point, bottleneck channels, bits per value)
+  is a 6-bit string; brute force, hill climbing, simulated annealing and a genetic algorithm (roulette selection,
+  one-point crossover, bit-flip mutation, elitism) search for the best accuracy / payload / compute trade-off.
 * **Evaluation:** accuracy, precision, recall, F1, ROC-AUC, confusion matrices, classification reports,
   training curves, ROC curves, Grad-CAM, error analysis, bytes per frame, camera MACs and estimated latency
   (BLE 250 kbit/s and Wi-Fi 10 Mbit/s links, ~100 MMAC/s camera).
@@ -124,11 +131,16 @@ prediction of the split model next to the unsplit CNN.
 | `figures/roc_curves.png` | ROC curves of all unsplit models |
 | `figures/split_accuracy_vs_bytes.png` | Main result: accuracy vs. bytes per frame for every split and the JPEG baseline |
 | `figures/split_compute_vs_bytes.png` | Camera compute vs. payload per split point |
+| `figures/classical_classifiers.png` | Classical classifiers on HOG and CNN features vs. the CNNs |
+| `figures/search_fitness_landscape.png`, `search_convergence.png` | Fitness of all 64 split configurations; convergence of HC, SA and GA |
+| `figures/confusion_GA_split.png` | Test confusion matrix of the GA-selected split model |
 | `figures/gradcam.png` | Grad-CAM maps for NeoPixelCNN and MobileNetV2 |
 | `figures/error_analysis.png` | Most confident false positives and false negatives |
 | `tables/dataset_description.csv` | Images and class counts per set |
 | `tables/model_comparison.csv` | Accuracy, precision, recall, F1, ROC-AUC, parameters, MACs |
 | `tables/split_results.csv` | Every split / baseline configuration with bytes, MACs, metrics and latency |
+| `tables/classical_classifiers.csv` | Accuracy, F1, ROC-AUC of every classical classifier |
+| `tables/search_fitness_landscape.csv`, `search_algorithms.csv` | Fitness of all configurations; success rate and evaluations per search algorithm |
 | `tables/classification_report_<model>.txt` | Per-class precision / recall / F1 |
 
 ## Citation
