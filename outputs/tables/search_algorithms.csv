@@ -1,0 +1,5 @@
+Algorithm,Success_rate,Mean_best_fitness,Mean_evaluations
+Genetic algorithm,0.933,66.884,39.2
+Hill climbing,0.967,66.516,19.967
+Simulated annealing,1.0,66.952,18.3
+Brute force,1.0,66.952,64.0

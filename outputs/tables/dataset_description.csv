@@ -1,0 +1,4 @@
+Set,Source split,Images,No person,Person,Image type
+Train,train_quality,20000,10000,10000,"RGB, 96x96, uint8"
+Validation,validation,4000,2000,2000,"RGB, 96x96, uint8"
+Test,test,6000,3000,3000,"RGB, 96x96, uint8"

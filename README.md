@@ -144,6 +144,11 @@ prediction of the split model next to the unsplit CNN.
 
 ## Outputs
 
+The `outputs/` folder holds the figures and tables of the Kaggle run from 19 December 2026, and
+`notebooks/neopixel_split_person_presence_executed.ipynb` is that run with every cell output. Trained model weights
+(`outputs/models/*.pt`) are not committed; the notebook recreates them. Only the ten best rows of the search fitness
+landscape are included (`tables/search_fitness_landscape_top10.csv`); a new run writes all 64.
+
 | File | Content |
 |---|---|
 | `figures/class_distribution.png`, `sample_images.png`, `augmented_batch.png` | Dataset description and augmentation |
