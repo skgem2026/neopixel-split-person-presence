@@ -3,7 +3,7 @@
 **Pattern Recognition course project, Team NeoPixel (project #6)**
 Luck Phyo Oo · Shanmukh Kola
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25425375.svg)](https://doi.org/10.5281/zenodo.25425375)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25425374.svg)](https://doi.org/10.5281/zenodo.25425374)
 
 A battery-powered IoT camera needs to know whether a person is in view, but it is too weak to run a large CNN, and
 streaming every frame to a server costs bandwidth and energy. This project studies **split computing**: the first
