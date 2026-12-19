@@ -90,9 +90,14 @@ center-cropped and resized to 96×96.
 .
 ├── notebooks/
 │   └── neopixel_split_person_presence.ipynb   # the full project: data → training → evaluation → figures
-├── app/
-│   ├── app.py                                  # Gradio front end (upload a photo, compare split vs. full model)
-│   └── models.py                               # model classes used by the app (same as in the notebook)
+├── app/                                        # web front end (FastAPI back end + HTML/CSS/JS)
+│   ├── main.py                                 # REST API and static file server
+│   ├── service.py                              # camera side and edge-server side of the split model
+│   ├── codec.py                                # binary wire format of the camera's message
+│   ├── models.py                               # model classes (same as in the notebook)
+│   └── static/                                 # index.html, style.css, app.js
+├── tests/                                      # pytest tests for the codec and the API
+├── scripts/fetch_outputs.sh                    # downloads trained weights from the Kaggle notebook
 ├── outputs/
 │   ├── figures/                                # PNG figures saved by the notebook
 │   ├── tables/                                 # CSV tables and classification reports
@@ -130,16 +135,27 @@ the dataset (results are meaningless; this is only a smoke test).
 All settings (subset sizes, epochs, split points, bit widths, latency assumptions) are in the `CFG` dictionary in
 the first code cell. Seeds are fixed for reproducibility.
 
-### Demo front end
+### Web front end
 
-After the notebook has run and saved its models to `outputs/models/`:
+The `app/` folder is a small web application that plays both sides of the split system:
+
+- **Live demo**: upload a photo (or use the webcam), choose where to cut the network, and send the frame through
+  the pipeline. The camera endpoint returns the exact bytes the IoT camera would transmit (header + bit-packed
+  features); the browser posts those bytes unchanged to the edge-server endpoint, which decodes them and
+  classifies the frame. The page shows payload size against a raw frame and a JPEG, estimated latency over BLE and
+  Wi-Fi, the message in hex, and the prediction next to the unsplit NeoPixelCNN and MobileNetV2.
+- **Results**: the tables and figures of the Kaggle run.
+- **How it works**: a short explanation of split computing.
 
 ```bash
-python app/app.py
+pip install -r requirements.txt
+bash scripts/fetch_outputs.sh          # trained weights from Kaggle into outputs/models/ (see app/README.md)
+uvicorn app.main:app --reload          # then open http://127.0.0.1:8000
+pytest -q                              # 14 tests: codec round trip and API
 ```
 
-Open the printed local URL, upload a photo, pick a split point and bit width, and see the payload size and the
-prediction of the split model next to the unsplit CNN.
+API: `GET /api/configs`, `POST /api/camera/encode` (image + config key), `POST /api/server/infer?key=…`
+(raw message bytes), `POST /api/reference`, `GET /api/results`. Details are in [app/README.md](app/README.md).
 
 ## Outputs
 

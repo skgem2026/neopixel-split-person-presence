@@ -9,4 +9,10 @@ scikit-learn
 scikit-image
 pillow
 jupyter
-gradio>=4.0   # only for the demo app in app/
+# web front end (app/)
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+# tests
+pytest
+httpx

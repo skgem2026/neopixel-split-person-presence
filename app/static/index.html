@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NeoPixel · Split person detection</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <div>
+      <h1>NeoPixel</h1>
+      <p>Person-presence recognition split between an IoT camera and an edge server</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="demo">Live demo</button>
+    <button role="tab" aria-selected="false" data-tab="results">Results</button>
+    <button role="tab" aria-selected="false" data-tab="about">How it works</button>
+  </nav>
+</header>
+
+<div id="warning" class="banner" hidden>
+  Running with untrained random weights (NEOPIXEL_ALLOW_RANDOM=1). Predictions are meaningless; download the trained models to use the app for real.
+</div>
+
+<main>
+  <!-- Live demo -->
+  <section id="tab-demo" class="tab-panel">
+    <div class="grid-demo">
+      <div class="card input-card">
+        <h2>1 · Frame</h2>
+        <label id="drop" class="drop" tabindex="0">
+          <input id="file" type="file" accept="image/*" hidden>
+          <img id="original" alt="" hidden>
+          <span id="drop-hint">Drop a photo here or <u>choose a file</u></span>
+        </label>
+        <div class="row">
+          <button id="webcam-btn" class="secondary" type="button">Use webcam</button>
+          <button id="snap-btn" class="secondary" type="button" hidden>Take photo</button>
+        </div>
+        <video id="video" autoplay playsinline muted hidden></video>
+        <canvas id="canvas" hidden></canvas>
+
+        <h2>2 · Where to cut the network</h2>
+        <select id="config" aria-label="Split configuration"></select>
+        <dl class="facts" id="config-facts"></dl>
+        <button id="run" class="primary" type="button" disabled>Send frame through the pipeline</button>
+        <p id="error" class="error" role="alert"></p>
+      </div>
+
+      <div class="pipeline">
+        <div class="card stage" id="stage-camera">
+          <div class="stage-head"><span class="pill cam">Camera</span><span class="muted" id="cam-time"></span></div>
+          <div class="cam-body">
+            <img id="preview" class="pixel" alt="96 by 96 input the camera sees" width="96" height="96" hidden>
+            <div>
+              <p class="muted small">Runs the first stages of NeoPixelCNN, a 1×1 encoder, and quantizes each value.</p>
+              <p class="big" id="cam-macs">–</p>
+              <p class="muted small">multiply-accumulates on the device</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card link" id="stage-link">
+          <div class="stage-head"><span class="pill net">Radio link</span><span class="muted" id="link-bytes"></span></div>
+          <div class="bars" id="bars"></div>
+          <div class="latency" id="latency"></div>
+          <details>
+            <summary>Message bytes (hex)</summary>
+            <code id="hex" class="hex"></code>
+          </details>
+        </div>
+
+        <div class="card stage" id="stage-server">
+          <div class="stage-head"><span class="pill srv">Edge server</span><span class="muted" id="srv-time"></span></div>
+          <div id="verdict" class="verdict">Waiting for a frame</div>
+          <div id="split-probs"></div>
+          <h3>Compared with unsplit models</h3>
+          <div id="ref-probs"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <section id="tab-results" class="tab-panel" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="card">
+      <h2>Models (test set, 6,000 images)</h2>
+      <div class="table-wrap"><table id="t-models"></table></div>
+    </div>
+    <div class="card">
+      <h2>Split configurations</h2>
+      <div class="table-wrap"><table id="t-splits"></table></div>
+    </div>
+    <div class="card">
+      <h2>Search for the best configuration (30 runs each)</h2>
+      <div class="table-wrap"><table id="t-search"></table></div>
+    </div>
+    <div class="card">
+      <h2>Figures</h2>
+      <div class="gallery" id="gallery"></div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section id="tab-about" class="tab-panel" hidden>
+    <div class="card prose">
+      <h2>The problem</h2>
+      <p>A battery-powered camera must decide whether a person is in view. Running a large CNN on it is too expensive, and streaming every frame to a server costs bandwidth and energy.</p>
+      <h2>Split computing</h2>
+      <div class="flow">
+        <div class="flow-box cam">Frame 96×96</div><span>→</span>
+        <div class="flow-box cam">NeoPixelCNN stages 1…k</div><span>→</span>
+        <div class="flow-box cam">Encoder + b-bit quantization</div><span>→</span>
+        <div class="flow-box net">Packed bytes over BLE / Wi-Fi</div><span>→</span>
+        <div class="flow-box srv">Decoder</div><span>→</span>
+        <div class="flow-box srv">Stages k+1…4 + classifier</div>
+      </div>
+      <p>The camera runs the first <em>k</em> stages of a compact depthwise-separable CNN (0.14 M parameters, 14 M multiply-accumulates), compresses the features with a learned 1×1 encoder and quantizes every value to 1–8 bits. Only those bits are sent. The edge server decodes them and finishes the prediction.</p>
+      <h2>What this app does</h2>
+      <p>The browser sends your photo to the <code>/api/camera/encode</code> endpoint, which returns the exact message the camera would transmit. The browser then posts those bytes, unchanged, to <code>/api/server/infer</code>, which plays the edge server. Latencies are estimates for a 100 MMAC/s microcontroller and the stated link speeds.</p>
+      <p class="muted small">Pattern Recognition course project · Team NeoPixel · Luck Phyo Oo, Shanmukh Kola</p>
+    </div>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
