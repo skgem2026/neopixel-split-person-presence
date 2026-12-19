@@ -7,7 +7,8 @@ authors:
   - family-names: "Kola"
     given-names: "Shanmukh"
 version: 1.0.0
-date-released: 2026-12-22
+doi: 10.5281/zenodo.25425375
+date-released: 2026-12-19
 license: MIT
 keywords:
   - split computing
