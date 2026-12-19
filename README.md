@@ -12,6 +12,27 @@ layers of a compact CNN run on the camera, a learned and **quantized bottleneck*
 features, and the remaining layers run on an edge server. We measure accuracy against bytes sent per frame, camera
 compute and estimated latency, and compare with sending a JPEG of the frame and with two transfer-learning models.
 
+**Kaggle notebook:** https://www.kaggle.com/code/shanmukhkola/neopixel-split-person-presence-recognition
+
+## Results (first full run, 19 December 2026)
+
+Test set: 6,000 balanced Wake Vision images. Full run on a Kaggle T4 GPU took about 50 minutes.
+
+| Model or configuration | Test accuracy | Bytes per frame | Camera compute |
+|---|---|---|---|
+| NeoPixelCNN (from scratch, all on camera) | 73.2% | 0 | 14.0 M MACs |
+| MobileNetV2 (ImageNet transfer learning) | 80.2% | – | – |
+| ResNet-18 (ImageNet transfer learning) | 80.2% | – | – |
+| Random forest on CNN features (best classical) | 73.2% | – | – |
+| RBF SVM on HOG features (best on HOG) | 64.9% | – | – |
+| Split after stage 3, 8 channels, 2 bits | 71.9% | 72 | 10.4 M MACs |
+| Genetic-algorithm choice: stage 4, 2 channels, 1 bit | 72.8% | 9 | 14.0 M MACs |
+| All on server: smallest JPEG within 1 point of NeoPixelCNN | – | 5,599 | 0 |
+
+Search for the best split configuration (64 candidates, 30 runs per method): simulated annealing found the
+brute-force optimum in 100% of runs (18.3 evaluations on average), hill climbing in 96.7% (20.0) and the genetic
+algorithm in 93.3% (39.2).
+
 ## Research questions
 
 1. **RQ1.** How accurately does a compact CNN trained from scratch detect people at 96×96, compared with ImageNet
@@ -91,7 +112,7 @@ center-cropped and resized to 96×96.
 1. Create a new notebook and choose **File → Import Notebook**, then upload
    `notebooks/neopixel_split_person_presence.ipynb` (or import it from this GitHub repository).
 2. In the right-hand panel set **Accelerator → GPU T4** and turn **Internet on**.
-3. **Run all.** A full run takes roughly 1 to 1.5 hours. Figures and tables appear in `/kaggle/working/outputs/`.
+3. **Run all.** A full run takes about 50 minutes on a T4. Figures and tables appear in `/kaggle/working/outputs/`.
 
 ### Locally
 
