@@ -102,7 +102,7 @@ center-cropped and resized to 96×96.
 │   ├── figures/                                # PNG figures saved by the notebook
 │   ├── tables/                                 # CSV tables and classification reports
 │   └── models/                                 # trained weights (*.pt, not committed)
-├── docs/                                       # proposal document
+├── docs/proposal.pdf                           # Phase 2 proposal
 ├── requirements.txt
 ├── CITATION.cff
 ├── LICENSE
@@ -181,8 +181,8 @@ landscape are included (`tables/search_fitness_landscape_top10.csv`); a new run 
 | `tables/model_comparison.csv` | Accuracy, precision, recall, F1, ROC-AUC, parameters, MACs |
 | `tables/split_results.csv` | Every split / baseline configuration with bytes, MACs, metrics and latency |
 | `tables/classical_classifiers.csv` | Accuracy, F1, ROC-AUC of every classical classifier |
-| `tables/search_fitness_landscape.csv`, `search_algorithms.csv` | Fitness of all configurations; success rate and evaluations per search algorithm |
-| `tables/classification_report_<model>.txt` | Per-class precision / recall / F1 |
+| `tables/search_fitness_landscape_top10.csv`, `search_algorithms.csv` | Fitness of the ten best configurations (a new run writes all 64); success rate and evaluations per search algorithm |
+| `tables/classification_report_<model>.txt` | Per-class precision / recall / F1 (NeoPixelCNN, MobileNetV2, ResNet18, GA split) |
 
 ## Citation
 
